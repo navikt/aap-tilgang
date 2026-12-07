@@ -160,10 +160,10 @@ class TilgangsmaskinTest {
     }
 
     @Test
-    fun `Cacher kjerneavgjørelser per ansatt`() = runTest {
+    fun `Cacher godkjent kjernetilgang per ansatt`() = runTest {
         val token = OidcToken(AzureTokenGen("tilgangazure", "tilgang").generate())
         val gateway = TilgangsmaskinGateway(redis, httpClient, prometheus)
-        val brukerIdent = "456"
+        val brukerIdent = "123"
         val ansattIdent = "ansatt-1"
         val cacheHitFør = prometheus.counter("cache_hit", "service", "tilgangsmaskinKjerne").count()
         val cacheMissFør = prometheus.counter("cache_miss", "service", "tilgangsmaskinKjerne").count()
@@ -172,7 +172,7 @@ class TilgangsmaskinTest {
         val gjentatt = gateway.harTilgangTilPersonKjerne(brukerIdent, token, ansattIdent)
         val annenAnsatt = gateway.harTilgangTilPersonKjerne(brukerIdent, token, "ansatt-2")
 
-        assertThat(første.harTilgang).isFalse()
+        assertThat(første.harTilgang).isTrue()
         assertThat(gjentatt).isEqualTo(første)
         assertThat(annenAnsatt).isEqualTo(første)
         assertThat(prometheus.counter("cache_hit", "service", "tilgangsmaskinKjerne").count() - cacheHitFør)
@@ -183,16 +183,15 @@ class TilgangsmaskinTest {
 
     @ParameterizedTest
     @CsvSource(
-        "true, 123, true, 21600",
-        "true, 456, false, 1800",
-        "false, 123, true, 21600",
-        "false, 456, false, 1800",
+        "true, 123, true",
+        "true, 456, false",
+        "false, 123, true",
+        "false, 456, false",
     )
-    fun `Cacher godkjenninger i seks timer og avslag i tretti minutter`(
+    fun `Cacher godkjenninger i seks timer men cacher ikke avslag`(
         kjerneregler: Boolean,
         brukerIdent: String,
         forventetTilgang: Boolean,
-        forventetLevetidSekunder: Long,
     ) = runTest {
         val cache = mockk<Redis>()
         coEvery { cache[any()] } returns null
@@ -209,12 +208,16 @@ class TilgangsmaskinTest {
         }
 
         assertThat(resultat.harTilgang).isEqualTo(forventetTilgang)
-        coVerify(exactly = 1) {
-            cache.set(
-                Key(cachePrefix, brukerIdent + ansattIdent),
-                resultat.serialize(),
-                forventetLevetidSekunder,
-            )
+        if (forventetTilgang) {
+            coVerify(exactly = 1) {
+                cache.set(
+                    Key(cachePrefix, brukerIdent + ansattIdent),
+                    resultat.serialize(),
+                    21600,
+                )
+            }
+        } else {
+            coVerify(exactly = 0) { cache.set(any(), any(), any()) }
         }
     }
 }

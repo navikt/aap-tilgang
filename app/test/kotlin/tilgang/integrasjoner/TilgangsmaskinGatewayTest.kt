@@ -99,7 +99,7 @@ class TilgangsmaskinGatewayTest {
 
     @ParameterizedTest
     @ValueSource(strings = ["kjerne", "komplett"])
-    fun `tolker og mellomlagrer avslag med problem-json`(regeltype: String) = runTest {
+    fun `tolker avslag med problem-json uten å mellomlagre`(regeltype: String) = runTest {
         responseStatus = HttpStatusCode.Forbidden
         responseContentType = "application/problem+json"
         responseBody = """
@@ -121,8 +121,8 @@ class TilgangsmaskinGatewayTest {
         assertThat(resultat.harTilgang).isFalse()
         assertThat(resultat.tilgangsmaskinAvvistResponse?.title).isEqualTo("AVVIST_HABILITET")
         assertThat(sjekkPerson(regeltype)).isEqualTo(resultat)
-        assertThat(engine.requestHistory).hasSize(1)
-        coVerify(exactly = 1) { redis.set(any(), any(), 1800L) }
+        assertThat(engine.requestHistory).hasSize(2)
+        coVerify(exactly = 0) { redis.set(any(), any(), any()) }
     }
 
     @ParameterizedTest
