@@ -1,5 +1,5 @@
 [versions]
-komponenter = "2.0.185"
+komponenter = "3.0.5"
 
 [libraries]
 json = { module = "no.nav.aap.kelvin:json", version.ref = "komponenter" }
@@ -7,8 +7,8 @@ httpklient = { module = "no.nav.aap.kelvin:httpklient", version.ref = "komponent
 infrastructure = { module = "no.nav.aap.kelvin:infrastructure", version.ref = "komponenter" }
 server = { module = "no.nav.aap.kelvin:server", version.ref = "komponenter" }
 
-behandlingsflytKontrakt = { module = "no.nav.aap.behandlingsflyt:kontrakt", version = "0.0.667" }
-postmottakKontrakt = { module = "no.nav.aap.postmottak:kontrakt", version = "6.0.10" }
+behandlingsflytKontrakt = { module = "no.nav.aap.behandlingsflyt:kontrakt", version = "0.0.687" }
+postmottakKontrakt = { module = "no.nav.aap.postmottak:kontrakt", version = "6.0.17" }
 
 ktorOpenApiGenerator = { module = "no.nav.aap.kelvin:ktor-openapi-generator", version.ref = "komponenter" }
 

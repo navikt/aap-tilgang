@@ -24,14 +24,10 @@ import tilgang.redis.Key
 import tilgang.redis.Redis
 import tilgang.redis.Redis.Companion.deserialize
 import tilgang.redis.Redis.Companion.serialize
+import kotlin.time.Duration.Companion.hours
 
 interface ITilgangsmaskinGateway {
     suspend fun harTilgangTilPerson(brukerIdent: String, token: OidcToken, callId: String? = null): Boolean
-    suspend fun harTilganger(
-        brukerIdenter: List<BrukerOgRegeltype>,
-        token: OidcToken,
-        callId: String? = null,
-    ): Boolean
 
     suspend fun harTilgangTilPersonKjerne(
         brukerIdent: String,
@@ -50,17 +46,17 @@ interface ITilgangsmaskinGateway {
 
 private val log = LoggerFactory.getLogger(TilgangsmaskinGateway::class.java)
 
-// NB: Denne TTL-en gjelder både positive (tilgang) og negative (avslag) resultater.
-// Et avslag som senere endrer seg (f.eks. skjerming/verge fjernes) blir dermed liggende
-// i cache i inntil 6 timer.
+// Innvilget tilgang caches i 6 timer, avvist tilgang caches ikke.
+// Tilgangsmaskinen cacher selv ansattes AD-grupper i 3 timer og skjerming, Nom og PDL-persondata i 12 timer.
+// Disse cachetidene er relevante for vårt valg av TTL, men vår cache gjelder ferdige tilgangsbeslutninger
+// og kan forsinke endringer med ytterligere 6 timer.
 //
-// PDL synkroniserer i praksis mot Folkeregisteret omtrent én gang i døgnet, så en TTL
-// på 6 timer vurderes som akseptabel.
-//
-// Merk at fremtidig funksjonalitet styrt av `kanOverstyres` kan gi midlertidig tilgang
-// til personer som normalt ikke er tilgjengelige (f.eks. personer som døde for lenge siden).
-// Dersom slike overstyringer skal tre i kraft raskt, bør TTL for negative svar vurderes på nytt.
-private val redisExpireSec = 21600L
+// Når `kanOverstyres` er true, kan ansatte be om begrunnet enkelttilgang til brukere de normalt
+// ikke har tilgang til. Enkelttilgang er midlertidig og kan ikke overstyre kjerneregler.
+// Siden vi ikke cacher avvist tilgang, kan endringer i enkelttilgang fanges opp raskt.
+// En cachet godkjenning kan fortsatt bli liggende etter utløp eller tilbakekalling.
+// TTL og invalidering må vurderes hvis slike endringer skal få rask virkning.
+private val redisExpireSec = 6.hours.inWholeSeconds
 
 /**
  * Se Confluence for dokumentasjon.
@@ -68,10 +64,14 @@ private val redisExpireSec = 21600L
  */
 class TilgangsmaskinGateway(
     private val redis: Redis,
-    private val httpClient: HttpClient,
+    httpClient: HttpClient,
     private val prometheus: MeterRegistry,
     private val tokenProvider: ITokenProvider = TokenProvider,
+    private val httpClientProvider: () -> HttpClient = { httpClient },
 ) : ITilgangsmaskinGateway {
+    private val httpClient: HttpClient
+        get() = httpClientProvider()
+
     private val baseUrl = requiredConfigForKey("INTEGRASJON_TILGANGSMASKIN_URL")
     private val scope = requiredConfigForKey("INTEGRASJON_TILGANGSMASKIN_SCOPE")
 
@@ -116,18 +116,9 @@ class TilgangsmaskinGateway(
             tilgang
         } catch (e: ClientRequestException) {
             if (e.response.status == HttpStatusCode.Forbidden) {
-                val avvistResponse = runCatching {
-                    e.response.body<TilgangsmaskinAvvistResponse>()
-                }.onFailure { parseErr ->
-                    log.warn("Greide ikke parse avvist-respons fra tilgangsmaskinen", parseErr)
-                }.getOrNull()
-                avvistResponse?.let { log.info("403 fra tilgangsmaskin: ${it.title}") }
+                val avvistResponse = e.response.body<TilgangsmaskinAvvistResponse>()
+                log.info("403 fra tilgangsmaskin: ${avvistResponse.title}")
                 val ikkeTilgang = HarTilgangFraTilgangsmaskinen(false, avvistResponse)
-                redis.set(
-                    Key(TILGANGSMASKIN_KJERNE_PREFIX, brukerIdent + ansattIdent),
-                    ikkeTilgang.serialize(),
-                    redisExpireSec
-                )
                 ikkeTilgang
             } else throw e
         }
@@ -161,40 +152,10 @@ class TilgangsmaskinGateway(
             tilgang
         } catch (e: ClientRequestException) {
             if (e.response.status == HttpStatusCode.Forbidden) {
-                val avvistResponse = runCatching {
-                    e.response.body<TilgangsmaskinAvvistResponse>()
-                }.onFailure { parseErr ->
-                    log.warn("Greide ikke parse avvist-respons fra tilgangsmaskinen", parseErr)
-                }.getOrNull()
-                avvistResponse?.let { log.info("403 fra tilgangsmaskin: ${it.title}") }
+                val avvistResponse = e.response.body<TilgangsmaskinAvvistResponse>()
+                log.info("403 fra tilgangsmaskin: ${avvistResponse.title}")
                 val ikkeTilgang = HarTilgangFraTilgangsmaskinen(false, avvistResponse)
-                redis.set(
-                    Key(TILGANGSMASKIN_KOMPLETT_PREFIX, brukerIdent + ansattIdent),
-                    ikkeTilgang.serialize(),
-                    redisExpireSec
-                )
                 ikkeTilgang
-            } else throw e
-        }
-    }
-
-    override suspend fun harTilganger(
-        brukerIdenter: List<BrukerOgRegeltype>,
-        token: OidcToken,
-        callId: String?,
-    ): Boolean {
-        return try {
-            httpClient.post("$baseUrl/api/v1/bulk") {
-                bearerAuth(tokenProvider.oboToken(scope, token))
-                tilgangsmaskinSporingsHeaders(callId)
-                contentType(ContentType.Application.Json)
-                setBody(brukerIdenter)
-            }
-            true
-        } catch (e: ClientRequestException) {
-            if (e.response.status == HttpStatusCode.Forbidden) {
-                log.info("Kall til tilgangsmaskin returnerte 403")
-                false
             } else throw e
         }
     }
