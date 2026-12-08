@@ -23,6 +23,14 @@ Her kan du velge om du vil koble deg på gjennom autentisert frontend eller f.ek
 
 OBS: Krever at du har `EnvFile`-plugin i IntelliJ.
 
+### TestApp med fast tokenport
+
+`TestApp` bruker port `8088` for API-et. Sett `-Dtilgang.test.texas.port=60372` i **VM options**
+i IntelliJ-konfigurasjonen `TestApp tilgang som virker` for å bruke en fast port for tokenserveren (Texas).
+Sett `TILGANG_MOCK_OBO_TOKEN_URL=http://127.0.0.1:60372/token` i visningsklientens `.env.local-backend`,
+og start begge applikasjonene på nytt.
+Uten VM-alternativet velger tokenserveren en ledig port. Hvis den valgte porten er opptatt, feiler oppstarten.
+
 
 ### Github package registry
 Miljøvariabelen `GITHUB_TOKEN` må være satt for å hente dependencies fra Github Package Registry.
