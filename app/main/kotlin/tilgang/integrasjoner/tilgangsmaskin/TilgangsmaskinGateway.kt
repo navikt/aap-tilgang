@@ -64,13 +64,10 @@ private val redisExpireSec = 6.hours.inWholeSeconds
  */
 class TilgangsmaskinGateway(
     private val redis: Redis,
-    httpClient: HttpClient,
+    private val httpClient: HttpClient,
     private val prometheus: MeterRegistry,
     private val tokenProvider: ITokenProvider = TokenProvider,
-    private val httpClientProvider: () -> HttpClient = { httpClient },
 ) : ITilgangsmaskinGateway {
-    private val httpClient: HttpClient
-        get() = httpClientProvider()
 
     private val baseUrl = requiredConfigForKey("INTEGRASJON_TILGANGSMASKIN_URL")
     private val scope = requiredConfigForKey("INTEGRASJON_TILGANGSMASKIN_SCOPE")
