@@ -56,7 +56,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("", HttpStatusCode.NoContent)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val response = client.post("https://tilgangsmaskin.test")
                 assertThat(response.status).isEqualTo(HttpStatusCode.NoContent)
                 assertThat(response.bodyAsText()).isEmpty()
@@ -83,7 +83,7 @@ class TilgangsmaskinHttpClientTest {
                 else respond("", HttpStatusCode.NoContent)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertThat(client.post("https://tilgangsmaskin.test").status).isEqualTo(HttpStatusCode.NoContent)
                 assertThat(attempts).isEqualTo(failedAttempts + 1)
                 assertThat(testScheduler.currentTime).isBetween(100L * failedAttempts, 250L * failedAttempts)
@@ -103,7 +103,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("", HttpStatusCode.NoContent)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertThat(client.post("https://tilgangsmaskin.test").status).isEqualTo(HttpStatusCode.NoContent)
                 assertThat(attempts).isEqualTo(failedAttempts + 1)
                 assertThat(testScheduler.currentTime).isBetween(100L * failedAttempts, 250L * failedAttempts)
@@ -124,7 +124,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("", HttpStatusCode.NoContent)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertThat(client.post("https://tilgangsmaskin.test").status).isEqualTo(HttpStatusCode.NoContent)
                 assertThat(attempts).isEqualTo(1)
                 assertThat(timeouts).containsExactly(5_000L)
@@ -151,7 +151,7 @@ class TilgangsmaskinHttpClientTest {
                 }
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertFailsWith<HttpRequestTimeoutException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -179,7 +179,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("", HttpStatusCode.NoContent)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertThat(client.post("https://tilgangsmaskin.test").status).isEqualTo(HttpStatusCode.NoContent)
                 assertThat(attempts).isEqualTo(2)
                 assertThat(testScheduler.currentTime).isBetween(4_600L, 4_750L)
@@ -202,7 +202,7 @@ class TilgangsmaskinHttpClientTest {
                 awaitCancellation()
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine, timeout = timeoutMs.milliseconds).use { client ->
+            RaskRobustHttpClient.create(engine, timeout = timeoutMs.milliseconds).use { client ->
                 val failure = assertFailsWith<HttpRequestTimeoutException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -225,7 +225,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("", HttpStatusCode.NoContent)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine, timeout = 8.seconds).use { client ->
+            RaskRobustHttpClient.create(engine, timeout = 8.seconds).use { client ->
                 assertThat(client.post("https://tilgangsmaskin.test").status).isEqualTo(HttpStatusCode.NoContent)
                 assertThat(attempts).isEqualTo(1)
                 assertThat(testScheduler.currentTime).isEqualTo(6_000L)
@@ -244,7 +244,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("", HttpStatusCode.NoContent)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 repeat(2) {
                     assertThat(client.post("https://tilgangsmaskin.test").status).isEqualTo(HttpStatusCode.NoContent)
                 }
@@ -266,7 +266,7 @@ class TilgangsmaskinHttpClientTest {
         }.use { engine ->
             for (timeout in listOf(Duration.ZERO, (-1).seconds, Duration.INFINITE, 500.microseconds)) {
                 val failure = assertFailsWith<IllegalArgumentException> {
-                    TilgangsmaskinHttpClient.create(engine, timeout = timeout).close()
+                    RaskRobustHttpClient.create(engine, timeout = timeout).close()
                 }
                 assertThat(failure.message).isEqualTo("timeout must be finite and at least 1 millisecond")
             }
@@ -284,7 +284,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("unavailable", HttpStatusCode.ServiceUnavailable)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val failure = assertFailsWith<ServerResponseException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -310,7 +310,7 @@ class TilgangsmaskinHttpClientTest {
                 }
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val failure = assertFailsWith<SocketException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -332,7 +332,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("rejected", HttpStatusCode.fromValue(status))
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val failure = assertFailsWith<ClientRequestException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -354,7 +354,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("unsupported", HttpStatusCode.fromValue(status))
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val failure = assertFailsWith<ServerResponseException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -376,7 +376,7 @@ class TilgangsmaskinHttpClientTest {
                 throw failure
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val thrown = assertFailsWith<Exception> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -401,7 +401,7 @@ class TilgangsmaskinHttpClientTest {
                 }
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertThat(client.post("https://tilgangsmaskin.test").status).isEqualTo(HttpStatusCode.NoContent)
                 assertThat(attempts).isEqualTo(2)
                 assertThat(testScheduler.currentTime).isEqualTo(2_000L)
@@ -420,7 +420,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("unavailable", HttpStatusCode.ServiceUnavailable, headersOf(HttpHeaders.RetryAfter, "60"))
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine, timeout = timeoutMs.milliseconds).use { client ->
+            RaskRobustHttpClient.create(engine, timeout = timeoutMs.milliseconds).use { client ->
                 val failure = assertFailsWith<HttpRequestTimeoutException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -454,7 +454,7 @@ class TilgangsmaskinHttpClientTest {
                 }
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine, timeout = timeoutMs.milliseconds).use { client ->
+            RaskRobustHttpClient.create(engine, timeout = timeoutMs.milliseconds).use { client ->
                 val failure = assertFailsWith<HttpRequestTimeoutException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -479,7 +479,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("unavailable", HttpStatusCode.ServiceUnavailable, headersOf(HttpHeaders.RetryAfter, retryAfter))
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertFailsWith<HttpRequestTimeoutException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -510,7 +510,7 @@ class TilgangsmaskinHttpClientTest {
                 }
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertFailsWith<HttpRequestTimeoutException> {
                     client.post("https://tilgangsmaskin.test").bodyAsText()
                 }
@@ -530,7 +530,7 @@ class TilgangsmaskinHttpClientTest {
                 throw CancellationException("request cancelled")
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val failure = assertFailsWith<CancellationException> {
                     client.post("https://tilgangsmaskin.test")
                 }
@@ -552,7 +552,7 @@ class TilgangsmaskinHttpClientTest {
                 awaitCancellation()
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val request = async { client.post("https://tilgangsmaskin.test") }
                 started.await()
                 request.cancel(CancellationException("caller cancelled"))
@@ -576,7 +576,7 @@ class TilgangsmaskinHttpClientTest {
                 awaitCancellation()
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 assertFailsWith<TimeoutCancellationException> {
                     withTimeout(timeoutMs.milliseconds) {
                         client.post("https://tilgangsmaskin.test")
@@ -598,7 +598,7 @@ class TilgangsmaskinHttpClientTest {
                 respond("unavailable", HttpStatusCode.ServiceUnavailable)
             }
         }.use { engine ->
-            TilgangsmaskinHttpClient.create(engine).use { client ->
+            RaskRobustHttpClient.create(engine).use { client ->
                 val request = async { client.post("https://tilgangsmaskin.test") }
                 testScheduler.advanceTimeBy(50)
                 assertThat(attempts).isEqualTo(1)

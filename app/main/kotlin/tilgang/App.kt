@@ -26,13 +26,12 @@ import tilgang.integrasjoner.msgraph.MsGraphGateway
 import tilgang.integrasjoner.pdl.PdlGraphQLGateway
 import tilgang.integrasjoner.saf.SafGraphqlGateway
 import tilgang.integrasjoner.tilgangsmaskin.TilgangsmaskinGateway
-import tilgang.integrasjoner.tilgangsmaskin.TilgangsmaskinHttpClient
+import tilgang.integrasjoner.tilgangsmaskin.RaskRobustHttpClient
 import tilgang.redis.Redis
 import tilgang.regler.RegelService
 import tilgang.routes.actuator
 import tilgang.routes.tilgang
 import tilgang.service.AdressebeskyttelseService
-import tilgang.unleash.FeatureToggle
 import tilgang.unleash.UnleashService
 
 
@@ -96,18 +95,14 @@ fun Application.api(
     val behandlingsflyt = BehandlingsflytGateway(redis, createHttpClient(timeout = 4.seconds), prometheus)
     val saf = SafGraphqlGateway(redis, httpClient, prometheus)
 
-    val tilgangmaskinClient = TilgangsmaskinHttpClient.create()
-    val tilgangsmaskinGateway = TilgangsmaskinGateway(redis, httpClient, prometheus, httpClientProvider = {
-        // Vi sender det inn dynamisk her slik at vi kan bytte i Unleash uten å restarte containeren.
-        if (unleash.isEnabled(FeatureToggle.TilgangsmaskinRaskRobustHttpklient)) {
-            tilgangmaskinClient
-        } else {
-            httpClient
-        }
-    })
+    /* Dedikert HTTP-klient for Tilgangsmaskinen, adskilt fra den delte klienten (PDL m.fl.) slik at
+     * retry- og timeout-strategien kan tilpasses Tilgangsmaskinen uten å påvirke andre integrasjoner.
+     */
+    val raskRobustHttpClient = RaskRobustHttpClient.create()
+    val tilgangsmaskinGateway = TilgangsmaskinGateway(redis, raskRobustHttpClient, prometheus)
     monitor.subscribe(ApplicationStopped) {
         // Lukk connections på en ryddig måte ovenfor remote server
-        tilgangmaskinClient.close()
+        raskRobustHttpClient.close()
     }
 
     val regelService = RegelService(pdl, AdressebeskyttelseService(msGraph), tilgangsmaskinGateway
