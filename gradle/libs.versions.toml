@@ -1,5 +1,5 @@
 [versions]
-komponenter = "3.0.5"
+komponenter = "3.0.7"
 
 [libraries]
 json = { module = "no.nav.aap.kelvin:json", version.ref = "komponenter" }
