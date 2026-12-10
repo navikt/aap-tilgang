@@ -23,11 +23,7 @@ import java.nio.channels.ClosedChannelException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Dedikert HTTP-klient for Tilgangsmaskinen, adskilt fra den delte klienten (PDL m.fl.) slik at
- * retry- og timeout-strategien kan tilpasses Tilgangsmaskinen uten å påvirke andre integrasjoner.
- */
-object TilgangsmaskinHttpClient {
+object RaskRobustHttpClient {
     // Vi prøver på nytt opptil to ganger for å unngå mange kall til en tjeneste som feiler.
     private const val MAKS_ANTALL_RETRIES = 2
     private val STANDARD_TIMEOUT = 5.seconds
