@@ -17,7 +17,11 @@ import org.slf4j.LoggerFactory
 object Fakes : AutoCloseable {
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
 
-    private val texas by lazy { embeddedServer(Netty, port = 0, module = { texasFake() }) }
+    private val texas by lazy {
+        val port = System.getProperty("tilgang.test.texas.port")?.toInt() ?: 0
+        require(port in 0..65535) { "Texas-port må være mellom 0 og 65535" }
+        embeddedServer(Netty, port = port, module = { texasFake() })
+    }
     private val pdl by lazy { embeddedServer(Netty, port = 0, module = { pdlFake() }) }
     private val tilgangsmaskin by lazy { embeddedServer(Netty, port = 0, module = { tilgangsmaskinFake() }) }
     private val saf by lazy { embeddedServer(Netty, port = 0, module = { safFake() }) }
