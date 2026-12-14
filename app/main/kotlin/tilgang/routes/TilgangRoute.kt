@@ -100,6 +100,7 @@ fun NormalOpenAPIRoute.tilgang(
                 if (req.operasjon == Operasjon.SAKSBEHANDLE && req.avklaringsbehovKode == null && req.påkrevdRolle.isNullOrEmpty()) {
                     log.info("Kan ikke saksbehandle uten avklaringsbehov eller påkrevd rolle $req")
                     respondWithStatus(HttpStatusCode.BadRequest)
+                    return@post
                 }
 
                 val callId = pipeline.call.request.header("Nav-CallId") ?: "ukjent"
